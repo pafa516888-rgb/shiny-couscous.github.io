@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>日會利息計算器 | 專業嵌入版</title>
+    
+    <!-- 行動裝置與嵌入最佳化 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#020617">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Inter', 'Noto+Sans+TC', sans-serif;
+            background: #020617;
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .risk-glow-green { box-shadow: 0 0 40px rgba(34, 197, 94, 0.1); }
+        .risk-glow-yellow { box-shadow: 0 0 40px rgba(234, 179, 8, 0.1); }
+        .risk-glow-red { box-shadow: 0 0 40px rgba(239, 68, 68, 0.1); }
+        
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 隱藏捲軸但保留功能 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- 背景動態視覺 -->
+    <div class="fixed inset-0 pointer-events-none">
+        <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_20%_20%,#1e293b_0%,#020617_100%)]"></div>
+        <div class="absolute top-1/4 -left-20 w-96 h-96 bg-blue-600/5 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div class="relative z-10 max-w-2xl mx-auto px-4 py-6 md:py-12">
+        
+        <!-- 頂部狀態 -->
+        <div class="flex justify-between items-center mb-10 px-2">
+            <div class="flex gap-2">
+                <div id="step1Dot" class="w-10 h-1.5 rounded-full bg-blue-500 transition-all duration-500"></div>
+                <div id="step2Dot" class="w-1.5 h-1.5 rounded-full bg-slate-700 transition-all duration-500"></div>
+            </div>
+            <button onclick="toggleLearnMore(true)" class="text-[10px] font-black uppercase tracking-widest text-slate-500 hover:text-blue-400 flex items-center transition">
+                <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-width="2" stroke-linecap="round"/></svg>
+                了解更多 (Learn More)
+            </button>
+        </div>
+
+        <!-- PAGE 1: 輸入階段 -->
+        <div id="page1" class="fade-in">
+            <header class="text-center mb-10">
+                <h1 class="text-3xl font-black text-white mb-2 tracking-tight">日會利息計算器</h1>
+                <p class="text-slate-500 text-xs font-medium uppercase tracking-[0.2em]">Loan Diagnostic Intelligence</p>
+            </header>
+
+            <div class="glass-card p-8 rounded-[2.5rem] shadow-2xl">
+                <div class="space-y-6">
+                    <div class="group">
+                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2.5 group-focus-within:text-blue-400 transition">借貸面額 (合約金額)</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 font-bold">$</span>
+                            <input type="number" id="nominalAmount" placeholder="100,000" class="w-full bg-slate-950/40 border border-slate-800 p-4 pl-8 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none text-xl font-bold text-white transition">
+                        </div>
+                    </div>
+
+                    <div class="group">
+                        <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2.5 group-focus-within:text-emerald-400 transition">實際到手金額 (實拿)</label>
+                        <div class="relative">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-600 font-bold">$</span>
+                            <input type="number" id="actualReceived" placeholder="90,000" class="w-full bg-slate-950/40 border border-slate-800 p-4 pl-8 rounded-2xl focus:ring-2 focus:ring-emerald-500 outline-none text-xl font-bold text-emerald-400 transition">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2.5">總天數</label>
+                            <input type="number" id="totalDays" placeholder="30" class="w-full bg-slate-950/40 border border-slate-800 p-4 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-white transition text-lg">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2.5 text-blue-400">每日應繳</label>
+                            <input type="number" id="dailyRepayment" placeholder="400" class="w-full bg-slate-950/40 border border-slate-800 p-4 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none font-bold text-blue-400 transition text-lg">
+                        </div>
+                    </div>
+
+                    <button onclick="generateReport()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-black py-5 rounded-2xl transition-all shadow-xl shadow-blue-900/30 text-lg mt-4 active:scale-[0.98]">
+                        立即診斷成本
+                    </button>
+                    
+                    <p id="errorMsg" class="hidden text-red-400 text-center text-[10px] font-black uppercase tracking-widest mt-4">
+                        請填寫完整數據以進行診斷
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: 報告階段 -->
+        <div id="page2" class="hidden">
+            <div class="flex justify-between items-center mb-8">
+                <button onclick="backToEdit()" class="flex items-center text-slate-500 hover:text-white transition text-xs font-black uppercase tracking-widest">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 19l-7-7 7-7" stroke-width="3" stroke-linecap="round"/></svg>
+                    修改數據
+                </button>
+                <button onclick="copyAnalysis()" class="text-blue-500 hover:text-blue-400 font-black text-xs uppercase tracking-widest">複製報告</button>
+            </div>
+
+            <div id="riskCard" class="glass-card p-10 rounded-[3rem] text-center transition-all duration-700 mb-6">
+                <span id="riskTag" class="px-3 py-1 bg-slate-800 text-[10px] font-black uppercase tracking-[0.2em] rounded-full border border-slate-700 mb-6 inline-block">診斷完畢</span>
+                <h2 class="text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2">實際日利率 (Effective)</h2>
+                <div id="dailyRate" class="text-6xl font-black tracking-tighter mb-2">0.0000%</div>
+                <div id="monthlyRate" class="text-xl font-bold text-blue-400">0.00 分利 (月)</div>
+
+                <div class="grid grid-cols-3 gap-4 border-t border-slate-800/50 mt-10 pt-8">
+                    <div>
+                        <span class="text-[9px] text-slate-500 block mb-1 uppercase font-bold">年化 APR</span>
+                        <span id="annualApr" class="text-base font-black text-white">0%</span>
+                    </div>
+                    <div class="border-x border-slate-800/50 px-2">
+                        <span class="text-[9px] text-slate-500 block mb-1 uppercase font-bold">利息比重</span>
+                        <span id="interestRatio" class="text-base font-black text-red-500">0%</span>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-slate-500 block mb-1 uppercase font-bold">實拿比例</span>
+                        <span id="takeRatio" class="text-base font-black text-emerald-400">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="riskText" class="p-5 glass-card rounded-2xl text-[11px] text-slate-400 leading-relaxed text-center italic border border-white/5 shadow-inner">
+                正在生成診斷建議...
+            </div>
+        </div>
+    </div>
+
+    <!-- LEARN MORE PANEL -->
+    <div id="learnMoreOverlay" class="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md hidden p-6 overflow-y-auto no-scrollbar">
+        <div class="max-w-md mx-auto py-10">
+            <div class="flex justify-between items-center mb-10">
+                <h3 class="text-2xl font-black gradient-text">知識庫 | 了解更多</h3>
+                <button onclick="toggleLearnMore(false)" class="p-2 bg-white/5 rounded-full hover:bg-white/10 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M6 18L18 6M6 6l12 12" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+            </div>
+
+            <div class="space-y-8 text-sm">
+                <section>
+                    <h4 class="text-blue-400 font-bold mb-3 uppercase tracking-widest text-xs">什麼是「分利」？</h4>
+                    <p class="text-slate-400 leading-relaxed">
+                        民間借貸習慣以「分」來代表月利率。1 分代表 1%，因此「3 分利」即表示月利率為 3%。
+                    </p>
+                </section>
+                
+                <section>
+                    <h4 class="text-emerald-400 font-bold mb-3 uppercase tracking-widest text-xs">實際利率與名目利率</h4>
+                    <p class="text-slate-400 leading-relaxed">
+                        若面額 10 萬但實拿僅 9 萬，那 1 萬元就是隱形成本。本系統以「實拿金額」作為分母，為您算出最真實的資金負擔。
+                    </p>
+                </section>
+
+                <section>
+                    <h4 class="text-red-400 font-bold mb-3 uppercase tracking-widest text-xs">法律保障紅線</h4>
+                    <p class="text-slate-400 leading-relaxed">
+                        依據中華民國民法第 205 條，約定利率超過週年 16% 者，超過部分無效。若本診斷顯示年化利率 (APR) 超過 16%，請務必警惕。
+                    </p>
+                </section>
+
+                <div class="p-5 border border-white/5 rounded-2xl bg-white/5 text-[10px] text-slate-500 italic">
+                    * 本工具僅供財務診斷參考，計算結果可能因小數點捨入或各家手續費規範而有微小差異。
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 px-6 py-3 bg-blue-600 text-white rounded-full font-black text-xs shadow-2xl opacity-0 transition-all pointer-events-none z-[100]">報告已複製</div>
+
+    <script>
+        function generateReport() {
+            const nominal = parseFloat(document.getElementById('nominalAmount').value) || 0;
+            const actual = parseFloat(document.getElementById('actualReceived').value) || 0;
+            const days = parseFloat(document.getElementById('totalDays').value) || 0;
+            const daily = parseFloat(document.getElementById('dailyRepayment').value) || 0;
+
+            if (nominal <= 0 || actual <= 0 || days <= 0 || daily <= 0) {
+                document.getElementById('errorMsg').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('errorMsg').classList.add('hidden');
+
+            const totalPay = daily * days;
+            const totalInt = totalPay - actual;
+            const dailyRatePct = (totalInt / actual / days) * 100;
+            const apr = dailyRatePct * 365;
+            const intRatio = (totalInt / totalPay) * 100;
+
+            // 更新數據
+            document.getElementById('dailyRate').innerText = dailyRatePct.toFixed(4) + '%';
+            document.getElementById('monthlyRate').innerText = (dailyRatePct * 30).toFixed(2) + ' 分利 (月)';
+            document.getElementById('annualApr').innerText = apr.toFixed(1) + '%';
+            document.getElementById('interestRatio').innerText = intRatio.toFixed(1) + '%';
+            document.getElementById('resTotalInt').innerText = '$' + Math.round(totalInt).toLocaleString();
+            document.getElementById('resTakeRatio').innerText = Math.round((actual / nominal) * 100) + '%';
+
+            // 風險視覺
+            const card = document.getElementById('riskCard');
+            const tag = document.getElementById('riskTag');
+            const text = document.getElementById('riskText');
+            card.classList.remove('risk-glow-green', 'risk-glow-yellow', 'risk-glow-red');
+
+            if (apr <= 16) {
+                card.classList.add('risk-glow-green');
+                tag.innerText = "合法範圍"; tag.className = "px-3 py-1 bg-emerald-900/50 text-emerald-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-emerald-500/50 mb-6 inline-block";
+                text.innerText = "診斷結果：該利率符合法定年利率 16% 之規範。支出負擔在合理範圍內。";
+            } else if (apr <= 36) {
+                card.classList.add('risk-glow-yellow');
+                tag.innerText = "警示等級"; tag.className = "px-3 py-1 bg-amber-900/50 text-amber-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-amber-500/50 mb-6 inline-block";
+                text.innerText = "診斷結果：警告！年化利率已超過法定上限。請重新審視該借貸合約的必要性。";
+            } else {
+                card.classList.add('risk-glow-red');
+                tag.innerText = "極高風險"; tag.className = "px-3 py-1 bg-red-900/50 text-red-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-red-500/50 mb-6 inline-block";
+                text.innerText = "診斷結果：危險！此利率結構極高，疑似高利貸。這可能導致財務失控，強烈建議尋求法律協助。";
+            }
+
+            // 分頁切換
+            document.getElementById('page1').classList.add('hidden');
+            document.getElementById('page2').classList.remove('hidden');
+            document.getElementById('page2').classList.add('fade-in');
+            document.getElementById('step1Dot').className = "w-1.5 h-1.5 rounded-full bg-slate-700 transition-all duration-500";
+            document.getElementById('step2Dot').className = "w-10 h-1.5 rounded-full bg-blue-500 transition-all duration-500";
+            window.scrollTo({top:0, behavior:'smooth'});
+        }
+
+        function backToEdit() {
+            document.getElementById('page2').classList.add('hidden');
+            document.getElementById('page1').classList.remove('hidden');
+            document.getElementById('page1').classList.add('fade-in');
+            document.getElementById('step2Dot').className = "w-1.5 h-1.5 rounded-full bg-slate-700 transition-all duration-500";
+            document.getElementById('step1Dot').className = "w-10 h-1.5 rounded-full bg-blue-500 transition-all duration-500";
+        }
+
+        function toggleLearnMore(show) {
+            const panel = document.getElementById('learnMoreOverlay');
+            if (show) {
+                panel.classList.remove('hidden');
+                panel.classList.add('fade-in');
+            } else {
+                panel.classList.add('hidden');
+            }
+        }
+
+        function copyAnalysis() {
+            const dr = document.getElementById('dailyRate').innerText;
+            const mf = document.getElementById('monthlyRate').innerText;
+            const ap = document.getElementById('annualApr').innerText;
+            const report = `【專業借貸診斷報告】\n實際日利率：${dr}\n換算分利：${mf}\n年化 APR：${ap}\n診斷狀態：${document.getElementById('riskTag').innerText}`;
+            const el = document.createElement('textarea');
+            el.value = report; document.body.appendChild(el); el.select(); document.execCommand('copy'); document.body.removeChild(el);
+            const t = document.getElementById('toast'); t.style.opacity = "1"; setTimeout(() => t.style.opacity = "0", 2000);
+        }
+    </script>
+</body>
+</html>
